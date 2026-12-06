@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zano TX Visualizer — Zarcanum PoS & Hidden-Amount Flow</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1526;
+      --panel-2: #131d33;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 35%),
+                  radial-gradient(circle at bottom left, rgba(129, 140, 248, 0.12), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(14, 21, 38, 0.85);
+      backdrop-filter: blur(10px);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #050811;
+      font-size: 1.1rem;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    .dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 7px 12px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      border-color: rgba(56, 189, 248, 0.5);
+      background: #192642;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #050811;
+      border: none;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.06);
+    }
+
+    main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 36px;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 980px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    canvas {
+      width: 100%;
+      height: 360px;
+      display: block;
+      border-radius: 10px;
+      background: #060a12;
+      border: 1px solid var(--border);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .stat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.73rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tx-inject-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .tx-inject-form {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .tx-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tx-item:hover, .tx-item.active {
+      border-color: var(--accent);
+      background: #17233d;
+    }
+
+    .tx-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge.ca {
+      background: rgba(129, 140, 248, 0.18);
+      color: #a5b4fc;
+      border-color: rgba(129, 140, 248, 0.35);
+    }
+
+    .badge.pos {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .tx-meta {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inspector-box {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #cbd5e1;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    footer {
+      max-width: 1360px;
+      margin: 0 auto 28px;
+      padding: 0 24px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">Z</div>
+      <div>
+        <h1>Zano TX Visualizer</h1>
+        <p>Interactive Zarcanum PoS Block &amp; Hidden-Amount Transaction Flow Simulator</p>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="pill" id="companionStatus">
+        <span class="dot" id="companionDot"></span>
+        <span id="companionText">Companion: Simulated Mode</span>
+      </div>
+      <button id="checkCompanionBtn" title="Probe local Zano Companion port (11211)">Probe Companion</button>
+      <button id="toggleSimBtn" class="primary">Pause Stream</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Live Mempool → Zarcanum PoS Block Pipeline</div>
+          <div class="card-sub">Click any animated packet on the canvas or item in the feed to inspect privacy properties</div>
+        </div>
+        <button id="mintBlockBtn">Mint Block Now</button>
+      </div>
+
+      <canvas id="flowCanvas" width="840" height="360"></canvas>
+
+      <div class="legend">
+        <span><i class="swatch" style="background:#38bdf8;"></i>Hidden-Amount ZANO TX</span>
+        <span><i class="swatch" style="background:#818cf8;"></i>Confidential Asset (CA)</span>
+        <span><i class="swatch" style="background:#22c55e;"></i>Zarcanum PoS Stake TX</span>
+        <span><i class="swatch" style="background:#f59e0b;"></i>Minted Block</span>
+      </div>
+
+      <div class="controls-row">
+        <div class="slider-group">
+          <label for="speedRange">Stream Speed:</label>
+          <input id="speedRange" type="range" min="0.5" max="3" step="0.25" value="1" />
+          <span id="speedLabel">1.0x</span>
+        </div>
+        <div class="slider-group">
+          <label for="privacyFilter">Highlight:</label>
+          <select id="privacyFilter">
+            <option value="all">All Transactions</option>
+            <option value="hidden">Hidden Amount Only</option>
+            <option value="ca">Confidential Assets</option>
+            <option value="pos">Zarcanum PoS</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Latest Block</div>
+          <div class="stat-value" id="statBlock">#3,420,100</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Mempool Queue</div>
+          <div class="stat-value" id="statMempool">0 TX</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Shielded TX Ratio</div>
+          <div class="stat-value" id="statShielded">100%</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="right-col">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Simulate Custom Transaction</div>
+            <div class="card-sub">Inject a test transaction into the mempool stream</div>
+          </div>
+        </div>
+
+        <form class="tx-inject-form" id="txForm">
+          <select id="txType">
+            <option value="hidden">Hidden-Amount ZANO</option>
+            <option value="ca">Confidential Asset (CA)</option>
+            <option value="pos">Zarcanum Stake Proof</option>
+          </select>
+          <input id="txAlias" type="text" placeholder="Optional @alias (e.g. @zano_dev)" maxlength="24" />
+          <button type="submit" class="primary">Send TX</button>
+        </form>
+
+        <div style="margin-top:14px;" class="tx-list" id="txList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Transaction &amp; Block Inspector</div>
+            <div class="card-sub">Inspect cryptographic &amp; privacy metadata (educational simulation)</div>
+          </div>
+        </div>
+        <div class="inspector-box" id="inspector">Select a transaction from the feed or canvas to view details.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <span>Educational simulation built for the Zano ecosystem — no real keys or funds are handled.</span>
+    <span>Open-Source MIT License · <a href="https://zano.org" target="_blank" rel="noopener">zano.org</a></span>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("flowCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      running: true,
+      speed: 1.0,
+      filter: "all",
+      blockHeight: 3420100,
+      mempool: [],
+      mintedBlocks: [],
+      selectedTx: null,
+      tick: 0,
+      blockProgress: 0,
+      companionConnected: false
+    };
+
+    const TYPES = {
+      hidden: { label: "Hidden-Amount ZANO", color: "#38bdf8", badgeClass: "", privacy: "Amount & sender/recipient graph obscured via ring/bulletproofs model" },
+      ca: { label: "Confidential Asset", color: "#818cf8", badgeClass: "ca", privacy: "Custom asset ID & hidden balance on Zano Confidential Assets" },
+      pos: { label: "Zarcanum PoS", color: "#22c55e", badgeClass: "pos", privacy: "Hidden-amount staking proof securing block production" }
+    };
+
+    function randomHex(len = 12) {
+      const chars = "0123456789abcdef";
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function createTx(forcedType = null, customAlias = "") {
+      const keys = Object.keys(TYPES);
+      const type = forcedType || keys[Math.floor(Math.random() * keys.length)];
+      const cleanAlias = customAlias.trim()
+        ? (customAlias.trim().startsWith("@") ? customAlias.trim() : "@" + customAlias.trim())
+        : null;
+
+      return {
+        id: "tx_" + randomHex(10),
+        hash: "0x" + randomHex(24),
+        type,
+        alias: cleanAlias,
+        feeZano: (0.005 + Math.random() * 0.015).toFixed(4),
+        amountDisplay: "Hidden (ZK/Ring)",
+        x: 65,
+        y: 65 + Math.random() * 220,
+        targetX: 430,
+        targetY: 180 + (Math.random() - 0.5) * 70,
+        progress: Math.random() * 0.25,
+        timestamp: new Date().toLocaleTimeString()
+      };
+    }
+
+    function selectTx(tx) {
+      state.selectedTx = tx;
+      renderTxList();
+      if (!tx) {
+        document.getElementById("inspector").textContent = "Select a transaction from the feed or canvas to view details.";
+        return;
+      }
+      const meta = TYPES[tx.type];
+      const payload = {
+        tx_hash: tx.hash,
+        category: meta.label,
+        alias_hint: tx.alias || "(none — pseudonymous)",
+        amount: tx.amountDisplay,
+        fee: `${tx.feeZano} ZANO`,
+        privacy_model: meta.privacy,
+        status: tx.blockHeight ? `Included in Block #${tx.blockHeight}` : "In Mempool / Propagating",
+        captured_at: tx.timestamp
+      };
+      document.getElementById("inspector").textContent = JSON.stringify(payload, null, 2);
+    }
+
+    function renderTxList() {
+      const listEl = document.getElementById("txList");
+      const items = state.mempool.slice(0, 14);
+      listEl.innerHTML = "";
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="card-sub">No active transactions in queue. Click "Send TX" or wait for stream.</div>';
+        return;
+      }
+
+      items.forEach((tx) => {
+        const meta = TYPES[tx.type];
+        const div = document.createElement("div");
+        div.className = "tx-item" + (state.selectedTx && state.selectedTx.id === tx.id ? " active" : "");
+        div.onclick = () => selectTx(tx);
+        div.innerHTML = `
+          <div class="tx-top">
+            <span>${tx.hash.slice(0, 14)}…</span>
+            <span class="badge ${meta.badgeClass}">${meta.label}</span>
+          </div>
+          <div class="tx-meta">
+            <span>${tx.alias ? "Alias: " + tx.alias : "Amount: Hidden"}</span>
+            <span>Fee: ${tx.feeZano} ZANO</span>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function mintBlock() {
+      state.blockHeight += 1;
+      const included = state.mempool.splice(0, Math.min(state.mempool.length, 6));
+      included.forEach((t) => {
+        t.blockHeight = state.blockHeight;
+      });
+      state.mintedBlocks.unshift({
+        height: state.blockHeight,
+        txCount: included.length,
+        hash: "blk_" + randomHex(14),
+        time: new Date().toLocaleTimeString()
+      });
+      state.mintedBlocks = state.mintedBlocks.slice(0, 8);
+      state.blockProgress = 0;
+      updateStats();
+      renderTxList();
+    }
+
+    function updateStats() {
+      document.getElementById("statBlock").textContent = "#" + state.blockHeight.toLocaleString();
+      document.getElementById("statMempool").textContent = state.mempool.length + " TX";
+      document.getElementById("statShielded").textContent = "100%";
+    }
+
+    function drawPipeline() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle grid
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 40) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < h; gy += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      // Stage zones
+      const zones = [
+        { x: 24, y: 24, w: 170, h: h - 48, title: "1. WALLET / MEMPOOL" },
+        { x: 325, y: 24, w: 190, h: h - 48, title: "2. ZARCANUM CONSENSUS" },
+        { x: 635, y: 24, w: 180, h: h - 48, title: "3. FINALIZED CHAIN" }
+      ];
+
+      zones.forEach((z) => {
+        ctx.fillStyle = "rgba(19, 29, 51, 0.45)";
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+        ctx.beginPath();
+        ctx.roundRect(z.x, z.y, z.w, z.h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
+        ctx.fillText(z.title, z.x + 12, z.y + 22);
+      });
+
+      // Connecting paths
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.22)";
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(194, h / 2);
+      ctx.lineTo(325, h / 2);
+      ctx.moveTo(515, h / 2);
+      ctx.lineTo(635, h / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Consensus core ring
+      const coreX = 420;
+      const coreY = h / 2 + 8;
+      ctx.strokeStyle = "rgba(34, 197, 94, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 54, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(coreX, coreY, 54, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.blockProgress);
+      ctx.stroke();
+
+      ctx.fillStyle = "#eef2ff";
+      ctx.font = "700 12px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PoS Epoch", coreX, coreY - 4);
+      ctx.fillStyle = "#86efac";
+      ctx.font = "600 11px monospace";
+      ctx.fillText(Math.round(state.blockProgress * 100) + "%", coreX, coreY + 14);
+      ctx.textAlign = "left";
+
+      // Finalized blocks stack on right
+      state.mintedBlocks.slice(0, 4).forEach((blk, idx) => {
+        const bx = 652;
+        const by = 64 + idx * 66;
+        ctx.fillStyle = idx === 0 ? "rgba(245, 158, 11, 0.16)" : "rgba(19, 29, 51, 0.85)";
+        ctx.strokeStyle = idx === 0 ? "#f59e0b" : "rgba(148, 163, 184, 0.2)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, 146, 52, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#eef2ff";
+        ctx.font = "700 12px monospace";
+        ctx.fillText(`Block #${blk.height}`, bx + 10, by + 20);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "11px Inter, system-ui, sans-serif";
+        ctx.fillText(`${blk.txCount} TX · ${blk.time}`, bx + 10, by + 39);
+      });
+
+      // Animated TX packets
+      state.mempool.forEach((tx) => {
+        const meta = TYPES[tx.type];
+        const dimmed = state.filter !== "all" && state.filter !== tx.type;
+        const px = 110 + tx.progress * 310;
+        const py = tx.y + Math.sin(state.tick * 0.05 + tx.y) * 6;
+        tx.drawX = px;
+        tx.drawY = py;
+
+        ctx.save();
+        ctx.globalAlpha = dimmed ? 0.2 : 1;
+        ctx.fillStyle = meta.color;
+        ctx.beginPath();
+        ctx.arc(px, py, state.selectedTx && state.selectedTx.id === tx.id ? 9 : 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (state.selectedTx && state.selectedTx.id === tx.id) {
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+    }
+
+    function step() {
+      if (state.running) {
+        state.tick += 1 * state.speed;
+        state.blockProgress += 0.004 * state.speed;
+
+        if (Math.random() < 0.035 * state.speed && state.mempool.length < 24) {
+          state.mempool.unshift(createTx());
+          renderTxList();
+          updateStats();
+        }
+
+        state.mempool.forEach((tx) => {
+          tx.progress = Math.min(1, tx.progress + 0.0045 * state.speed);
+        });
+
+        if (state.blockProgress >= 1) {
+          mintBlock();
+        }
+      }
+
+      drawPipeline();
+      requestAnimationFrame(step);
+    }
+
+    // Canvas click selection
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const cx = (e.clientX - rect.left) * scaleX;
+      const cy = (e.clientY - rect.top) * scaleY;
+
+      for (const tx of state.mempool) {
+        if (typeof tx.drawX === "number") {
+          const dist = Math.hypot(cx - tx.drawX, cy - tx.drawY);
+          if (dist <= 14) {
+            selectTx(tx);
+            return;
+          }
+        }
+      }
+    });
+
+    // Controls
+    document.getElementById("toggleSimBtn").addEventListener("click", (e) => {
+      state.running = !state.running;
+      e.target.textContent = state.running ? "Pause Stream" : "Resume Stream";
+    });
+
+    document.getElementById("mintBlockBtn").addEventListener("click", () => {
+      mintBlock();
+    });
+
+    document.getElementById("speedRange").addEventListener("input", (e) => {
+      state.speed = parseFloat(e.target.value);
+      document.getElementById("speedLabel").textContent = state.speed.toFixed(1) + "x";
+    });
+
+    document.getElementById("privacyFilter").addEventListener("change", (e) => {
+      state.filter = e.target.value;
+    });
+
+    document.getElementById("txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const type = document.getElementById("txType").value;
+      const alias = document.getElementById("txAlias").value;
+      const tx = createTx(type, alias);
+      state.mempool.unshift(tx);
+      document.getElementById("txAlias").value = "";
+      selectTx(tx);
+      updateStats();
+    });
+
+    document.getElementById("checkCompanionBtn").addEventListener("click", async () => {
+      const textEl = document.getElementById("companionText");
+      const dotEl = document.getElementById("companionDot");
+      textEl.textContent = "Companion: Checking...";
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 1200);
+        await fetch("http://127.0.0.1:11211", { mode: "no-cors", signal: controller.signal });
+        clearTimeout(timer);
+        dotEl.className = "dot ok";
+        textEl.textContent = "Companion: Port 11211 Reachable";
+      } catch {
+        dotEl.className = "dot";
+        textEl.textContent = "Companion: Simulated Mode";
+      }
+    });
+
+    // Seed initial data
+    for (let i = 0; i < 6; i++) {
+      state.mempool.push(createTx());
+    }
+    mintBlock();
+    selectTx(state.mempool[0]);
+    updateStats();
+    step();
+  </script>
+</body>
+</html>
